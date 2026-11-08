@@ -49,7 +49,7 @@ transporter.verify((error, success) => {
     console.log("SMTP SERVER READY");
   }
 });
-const sendOTP = async (email, otp, hotelName) => { try { const info = await transporter.sendMail({ from: `"HotelOptix" <hoteloptix@gmail.com>`, to: email, subject: `Your OTP for ${hotelName}`, html: ` <!DOCTYPE html> <html> <head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0"/> <title>OTP Verification</title> </head> <body style=" margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, Helvetica, sans-serif; "> <table width="100%" cellpadding="0" cellspacing="0"> <tr> <td align="center" style="padding:40px 15px;"> <table width="600" cellpadding="0" cellspacing="0" style=" background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.08); "> <!-- HEADER --> <tr> <td align="center" style=" background:#111827; padding:30px; color:white; "> <h1 style=" margin:0; font-size:28px; letter-spacing:1px; "> HotelOptix </h1> <p style=" margin-top:10px; font-size:14px; color:#d1d5db; "> Secure Login Verification </p> </td> </tr> <!-- BODY --> <tr> <td style="padding:40px 35px;"> <h2 style=" margin:0 0 20px; color:#111827; font-size:24px; "> OTP Verification </h2> <p style=" color:#4b5563; font-size:16px; line-height:26px; "> Hello, </p> <p style=" color:#4b5563; font-size:16px; line-height:26px; "> Your One-Time Password (OTP) for accessing <strong>${hotelName}</strong> on HotelOptix is: </p> <!-- OTP BOX --> <div style=" margin:35px 0; text-align:center; "> <div style=" display:inline-block; background:#f3f4f6; border:2px dashed #2563eb; padding:18px 40px; border-radius:12px; font-size:36px; letter-spacing:8px; font-weight:bold; color:#2563eb; "> ${otp} </div> </div> <p style=" color:#4b5563; font-size:15px; line-height:24px; "> This OTP is valid for <strong>5 minutes</strong>. </p> <p style=" color:#4b5563; font-size:15px; line-height:24px; "> Please do not share this OTP with anyone for security reasons. </p> <hr style=" border:none; border-top:1px solid #e5e7eb; margin:35px 0; "/> <p style=" color:#6b7280; font-size:13px; line-height:22px; "> If you did not request this OTP, please ignore this email. </p> </td> </tr> <!-- FOOTER --> <tr> <td align="center" style=" background:#f9fafb; padding:25px; font-size:13px; color:#6b7280; "> © ${new Date().getFullYear()} HotelOptix. All rights reserved. </td> </tr> </table> </td> </tr> </table> </body> </html> `, }); console.log("MAIL SENT:", info.messageId); } catch (error) { console.log(error); } };
+const sendOTP = async (email, otp, hotelName) => { try { const info = await transporter.sendMail({ from: `"HotelOptix" <${process.env.SENDER}>`, to: email, subject: `Your OTP for ${hotelName}`, html: ` <!DOCTYPE html> <html> <head> <meta charset="UTF-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0"/> <title>OTP Verification</title> </head> <body style=" margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, Helvetica, sans-serif; "> <table width="100%" cellpadding="0" cellspacing="0"> <tr> <td align="center" style="padding:40px 15px;"> <table width="600" cellpadding="0" cellspacing="0" style=" background:#ffffff; border-radius:12px; overflow:hidden; box-shadow:0 4px 15px rgba(0,0,0,0.08); "> <!-- HEADER --> <tr> <td align="center" style=" background:#111827; padding:30px; color:white; "> <h1 style=" margin:0; font-size:28px; letter-spacing:1px; "> HotelOptix </h1> <p style=" margin-top:10px; font-size:14px; color:#d1d5db; "> Secure Login Verification </p> </td> </tr> <!-- BODY --> <tr> <td style="padding:40px 35px;"> <h2 style=" margin:0 0 20px; color:#111827; font-size:24px; "> OTP Verification </h2> <p style=" color:#4b5563; font-size:16px; line-height:26px; "> Hello, </p> <p style=" color:#4b5563; font-size:16px; line-height:26px; "> Your One-Time Password (OTP) for accessing <strong>${hotelName}</strong> on HotelOptix is: </p> <!-- OTP BOX --> <div style=" margin:35px 0; text-align:center; "> <div style=" display:inline-block; background:#f3f4f6; border:2px dashed #2563eb; padding:18px 40px; border-radius:12px; font-size:36px; letter-spacing:8px; font-weight:bold; color:#2563eb; "> ${otp} </div> </div> <p style=" color:#4b5563; font-size:15px; line-height:24px; "> This OTP is valid for <strong>5 minutes</strong>. </p> <p style=" color:#4b5563; font-size:15px; line-height:24px; "> Please do not share this OTP with anyone for security reasons. </p> <hr style=" border:none; border-top:1px solid #e5e7eb; margin:35px 0; "/> <p style=" color:#6b7280; font-size:13px; line-height:22px; "> If you did not request this OTP, please ignore this email. </p> </td> </tr> <!-- FOOTER --> <tr> <td align="center" style=" background:#f9fafb; padding:25px; font-size:13px; color:#6b7280; "> © ${new Date().getFullYear()} HotelOptix. All rights reserved. </td> </tr> </table> </td> </tr> </table> </body> </html> `, }); console.log("MAIL SENT:", info.messageId); } catch (error) { console.log(error); } };
 exports.hotelRegister = async (req, res) => {
   // console.log('register data is',req.body)
   let cloudImageUrls = []
@@ -4518,65 +4518,77 @@ exports.sendEmail = async (req, res) => {
 exports.replyEmail = async (req, res) => {
   try {
     const Id = req.params.id;
-    const userEmail = req.body.email;   // 👈 user ko reply
+    const userEmail = req.body.email;
     const replyMessage = req.body.message;
     const name = req.body.name;
     const hotelName = req.body.hotelName;
 
-    // ❌ Nodemailer removed
-    // ✅ Resend used
+    console.log("req body", req.body);
 
-    const response = await resend.emails.send({
-      from: "HotelOptix Support <onboarding@resend.dev>", // 👈 fixed
+    if (!userEmail || !replyMessage) {
+      return res.status(400).send({
+        mssg: "Email and message are required",
+      });
+    }
+
+    // Brevo SMTP using Nodemailer
+    const info = await transporter.sendMail({
+      from: `"HotelOptix Support" <${process.env.SENDER}>`,
       to: userEmail,
-      bcc: "hoteloptix@gmail.com",
       subject: "Reply from HotelOptix Support",
 
       html: `
-          <div style="font-family: Arial, sans-serif; background:#f3f4f6; padding:20px;">
-            
-            <div style="max-width:700px; margin:auto; background:#ffffff; border-radius:12px; overflow:hidden;">
-    
-              <!-- Header -->
-              <div style="padding:20px; text-align:center; border-bottom:1px solid #e5e7eb;">
-                <h2 style="margin:0; color:#1f2937;">HotelOptix</h2>
-              </div>
-    
-              <!-- Body -->
-              <div style="padding:25px;">
-                <h3 style="margin-top:0;">Hello ${name},</h3>
-    
-                <p style="color:#374151;">
-                  We’re following up regarding your recent request.
-                </p>
-    
-                <p style="color:#374151;">
-                  ${replyMessage}
-                </p>
-    
-                <p style="margin-top:20px;">Best regards,</p>
-                <p><b>HotelOptix Support Team</b></p>
-              </div>
-    
-              <!-- Footer -->
-              <div style="text-align:center; padding:15px; font-size:12px; color:#6b7280;">
-                © 2026 HotelOptix. All rights reserved.
-              </div>
-    
+        <div style="font-family: Arial, sans-serif; background:#f3f4f6; padding:20px;">
+
+          <div style="max-width:700px; margin:auto; background:#ffffff; border-radius:12px; overflow:hidden;">
+
+            <!-- Header -->
+            <div style="padding:20px; text-align:center; border-bottom:1px solid #e5e7eb;">
+              <h2 style="margin:0; color:#1f2937;">HotelOptix</h2>
             </div>
-    
+
+            <!-- Body -->
+            <div style="padding:25px;">
+              <h3 style="margin-top:0;">Hello ${name},</h3>
+
+              <p style="color:#374151;">
+                We’re following up regarding your recent request.
+              </p>
+
+              <p style="color:#374151; white-space:pre-wrap;">
+                ${replyMessage}
+              </p>
+
+              <p style="margin-top:20px;">Best regards,</p>
+              <p><b>HotelOptix Support Team</b></p>
+            </div>
+
+            <!-- Footer -->
+            <div style="text-align:center; padding:15px; font-size:12px; color:#6b7280;">
+              © ${new Date().getFullYear()} HotelOptix. All rights reserved.
+            </div>
+
           </div>
-          `,
+
+        </div>
+      `,
     });
 
-    res.status(200).send({
+    console.log("REPLY MAIL SENT:", info.messageId);
+
+    return res.status(200).send({
       mssg: "Reply sent successfully",
-      data: response,
+      data: {
+        messageId: info.messageId,
+      },
     });
 
-  } catch (e) {
-    console.error(e);
-    res.status(500).send({ mssg: "Reply failed" });
+  } catch (error) {
+    console.error("Reply Email Error:", error);
+
+    return res.status(500).send({
+      mssg: "Reply failed",
+    });
   }
 };
 
