@@ -3760,7 +3760,7 @@ const sendAutoPayOffEmail = async ({ email, endDate }) => {
     `,
   });
 };
-
+console.log('hello')
 exports.webhookHandler = async (req, res) => {
   try {
     const signature = req.headers["x-razorpay-signature"];
