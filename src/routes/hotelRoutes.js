@@ -78,5 +78,7 @@ const upload = multer({
   router.get("/getAccessAmount/:id",hotelController.getAccessAmount);
   router.post("/revokeAccessAmount/:id",hotelController.revokeAccessAmount);
   router.get("/getAllAdminName/:id",hotelController.getAllAdminName);
+  router.post("/addGeminiApi/:id",hotelController.addGeminiApi);
+  router.get("/getGeminiApi/:id",hotelController.getGeminiApi);
   module.exports = router;
 

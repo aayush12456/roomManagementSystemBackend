@@ -1,6 +1,7 @@
 const hotel = require('../models/hotelSchema')
 const Notify = require("../models/notifySchema");
 const Subscription = require("../models/subscriptionSchema")
+const GeminiApi=require('../models/apiSchema')
 const Access = require('../models/accessSchema')
 const Invoice = require("../models/invoiceSchema")
 const razorpay = require('../models/razorpay')
@@ -4668,5 +4669,40 @@ exports.getAllAdminName = async (req, res) => {
   catch (e) {
     console.error(e);
     res.status(500).send({ mssg: 'Revoke access failed' });
+  }
+}
+
+
+exports.addGeminiApi = async (req, res) => {
+  try {
+    const geminiToken = req.body.token;
+
+    const geminiObj = await GeminiApi.findOneAndUpdate(
+      {},
+      { geminiKey: geminiToken },
+      { new: true, upsert: true }
+    );
+
+    res.status(200).send({
+      mssg: 'Gemini token added/updated',
+      geminiObj
+    });
+
+  } catch (e) {
+    console.error(e);
+    res.status(500).send({ error: e.message });
+  }
+};
+
+exports.getGeminiApi = async (req, res) => {
+  try {
+    const id = req.params.id
+    const allGeminiDetail = await GeminiApi.findOne()
+
+    res.status(201).send({ mssg: 'gemini token',  geminiObj:allGeminiDetail});
+  }
+  catch (e) {
+    console.error(e);
+    res.status(401).send({ mssg: 'get All details failed' });
   }
 }
