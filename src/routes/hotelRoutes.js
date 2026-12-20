@@ -23,6 +23,7 @@ const upload = multer({
   router.post('/getHotelName',hotelController.getHotelName)
   router.post('/loginWithOtp',hotelController.getOtp)
   router.post('/compareOtp',hotelController.compareOtp)
+  router.post("/refreshAccessToken", hotelController.refreshAccessToken);
   router.post('/switchProfile',hotelController.switchProfile)
   router.post('/deleteSwitchProfile',hotelController.deleteSwitchProfile)
   router.get('/getRoomDetails/:id',hotelController.getRoomDetails)

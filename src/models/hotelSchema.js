@@ -375,7 +375,7 @@ hotelSchema.methods.generateAuthToken = async function () {
         { _id: this._id.toString() },
         'hotelRegisterData',
         {
-          expiresIn: 3600,
+          expiresIn: "24h",
         }
       );
     return token;
@@ -383,5 +383,25 @@ hotelSchema.methods.generateAuthToken = async function () {
     res.status(400).send({ mssg: "token does not exist" });
   }
 }
+
+hotelSchema.methods.generateRefreshToken = async function () {
+  try {
+    const refreshToken = jwt.sign(
+      {
+        _id: this._id.toString(),
+        tokenType: "refresh"
+      },
+   "refreshHotelRegisterData",
+      {
+        expiresIn: "7d"
+      }
+    );
+
+    return refreshToken;
+  } catch (e) {
+    throw e;
+  }
+};
+
 const hotelData = new mongoose.model("hotelData", hotelSchema);
 module.exports=hotelData

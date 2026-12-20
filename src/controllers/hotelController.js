@@ -903,10 +903,12 @@ exports.compareOtp = async (req, res) => {
       }
 
       const token = await matchHotel.generateAuthToken();
+      const refreshToken = await matchHotel.generateRefreshToken();
       return res.status(200).send({
         mssg: "fetch data",
         matchedHotels: [matchHotel],
         token: token,
+        refreshToken: refreshToken,
         phone: phone,
       });
     }
@@ -1037,10 +1039,12 @@ exports.compareOtp = async (req, res) => {
 
     // ---------- Step 5: Return final response ----------
     const token = await matchHotel.generateAuthToken();
+    const refreshToken = await matchHotel.generateRefreshToken();
     return res.status(200).send({
       mssg: "fetch data",
       matchedHotels: [matchHotel],
       token: token,
+      refreshToken: refreshToken,
       phone: phone,
     });
 
@@ -1053,6 +1057,57 @@ exports.compareOtp = async (req, res) => {
   }
 };
 
+
+exports.refreshAccessToken = async (req, res) => {
+  try {
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      return res.status(401).send({
+        mssg: "Refresh token required"
+      });
+    }
+
+    const decoded = jwt.verify(
+      refreshToken,
+      "refreshHotelRegisterData"
+    );
+
+    if (decoded.tokenType !== "refresh") {
+      return res.status(401).send({
+        mssg: "Invalid refresh token"
+      });
+    }
+
+    const matchHotel = await hotel.findById(decoded._id);
+
+    if (!matchHotel) {
+      return res.status(404).send({
+        mssg: "Hotel not found"
+      });
+    }
+
+    // Generate new Access Token
+    const newToken = await matchHotel.generateAuthToken();
+
+    // Generate new Refresh Token (fresh 2 minutes)
+    const newRefreshToken = await matchHotel.generateRefreshToken();
+
+    return res.status(200).send({
+      mssg: "New tokens generated successfully",
+      token: newToken,
+      refreshToken: newRefreshToken
+    });
+
+  } catch (error) {
+    return res.status(401).send({
+      mssg: "Refresh token expired or invalid",
+      error: error.message
+    });
+  }
+};
+
+
 exports.switchProfile = async (req, res) => {
   try {
     const phone = req.body.phone
@@ -1062,8 +1117,9 @@ exports.switchProfile = async (req, res) => {
     const profileImage = req.body.profileImage
     const hotelObj = await hotel.findById(hotelId)
     const token = await hotelObj.generateAuthToken();
+    const refreshToken = await hotelObj.generateRefreshToken();
     res.status(200).send({
-      mssg: 'fetch data', matchedHotels: [hotelObj], token: token, phone: phone,
+      mssg: 'fetch data', matchedHotels: [hotelObj], token: token, phone: phone,refreshToken:refreshToken,
       name: profileName, image: profileImage
     })
 
@@ -1137,6 +1193,49 @@ exports.deleteSwitchProfile = async (req, res) => {
 
 exports.getRoomDetails = async (req, res) => {
   try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
     const id = req.params.id
     // console.log('id is',id)
     const hotelObj = await hotel.findOne({ _id: id })
@@ -1152,6 +1251,50 @@ exports.getRoomDetails = async (req, res) => {
 exports.addCustomerDetails = async (req, res) => {
   // console.log('req in custm',req.body)
   try {
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
     const hotelId = req.params.id
     const roomId = req.body.roomId
     const roomType = req.body.roomType
@@ -1308,6 +1451,50 @@ exports.getCustomerDetails = async (req, res) => {
 // };
 exports.deleteCustomerDetails = async (req, res) => {
   try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
+
     const hotelId = req.params.id;
     const customerId = req.body.customerId;
 
@@ -1468,6 +1655,51 @@ exports.deleteCustomerDetails = async (req, res) => {
 exports.updateCustomerDetails = async (req, res) => {
 
   try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
+
+
     const hotelId = req.params.id;
     const roomId = req.body.roomId;
     // console.log('update room id', roomId);
@@ -1577,6 +1809,51 @@ exports.updateCustomerDetails = async (req, res) => {
 
 exports.addCustomerDetailsAdvance = async (req, res) => {
   try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
+
+
     const hotelId = req.params.id
     const roomId = req.body.roomId
     const roomType = req.body.roomType
@@ -1667,6 +1944,51 @@ exports.getCustomerDetailsAdvance = async (req, res) => {
 
 exports.deleteCustomerDetailsAdvance = async (req, res) => {
   try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
+
+
     const hotelId = req.params.id;
     const customerId = req.body.customerId;
     const customerName = req.body.customerName
@@ -1740,6 +2062,51 @@ await sendCustomerEmail({
 
 exports.updateCustomerDetailsAdvance = async (req, res) => {
   try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
+
+
     const hotelId = req.params.id;
     const roomId = req.body.roomId;
     // console.log('update room id',roomId)
@@ -2195,6 +2562,50 @@ exports.updateMyProfile = async (req, res) => {
 
 exports.addStaffDetails = async (req, res) => {
   try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
+
     const { hotelId, staffName: name, staffPhone: phone, staffAddress: address, staffEmail: email,
       staffPost: post, imgUrl: imgUrl, message: message } = req.body;
     const image = req.file;
@@ -2308,12 +2719,55 @@ exports.getStaffPlusOwner = async (req, res) => {
 
 exports.deleteStaffOwner = async (req, res) => {
   try {
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).send({
+        success: false,
+        code: "ACCESS_TOKEN_MISSING",
+        mssg: "Access token required. Please login again."
+      });
+    }
+
+    const accessToken = authHeader.split(" ")[1];
+
+    let decoded;
+
+    try {
+      decoded = jwt.verify(accessToken, "hotelRegisterData");
+
+      // Refresh token should not be accepted as access token
+      if (decoded.tokenType === "refresh") {
+        return res.status(401).send({
+          success: false,
+          code: "INVALID_ACCESS_TOKEN",
+          mssg: "Invalid access token. Please login again."
+        });
+      }
+
+    } catch (error) {
+
+      if (error.name === "TokenExpiredError") {
+        return res.status(401).send({
+          success: false,
+          code: "ACCESS_TOKEN_EXPIRED",
+          mssg: "Access token expired. Please login again."
+        });
+      }
+
+      return res.status(401).send({
+        success: false,
+        code: "INVALID_ACCESS_TOKEN",
+        mssg: "Invalid access token. Please login again."
+      });
+    }
+
     const hotelId = req.params.id;
     // console.log('hotelid',hotelId)
     const staffId = req.body.staffId;
     const imgUrl = req.body.imgUrl
     const message = req.body.message
-
 
     // Find hotel
     const hotelObj = await hotel.findById(hotelId);
@@ -3529,7 +3983,7 @@ exports.createSubscription = async (req, res) => {
       plan_id: planId,
       // total_count: 1,
       total_count: 12,
-      customer_notify: 1,
+      customer_notify: false,
       notes: { hotelId, amount }
     });
 
