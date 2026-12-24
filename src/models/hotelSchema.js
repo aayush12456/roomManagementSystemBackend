@@ -25,7 +25,7 @@ const hotelSchema = mongoose.Schema({
       checkOutTime: {
         type: String,
         required: true,
-        unique:true
+ 
       },
       owner1: {
         name: {
